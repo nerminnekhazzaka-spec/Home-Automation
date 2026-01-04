@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Home Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-home"></i>
+                    <h1>Smart Home Monitor</h1>
+                </div>
+                <div class="header-info">
+                    <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                    <div class="connection-status">
+                        <div class="status-indicator" id="connectionStatus"></div>
+                        <span id="connectionText">Connecting...</span>
+                    </div>
+                    <div class="last-update">
+                        <i class="far fa-clock"></i>
+                        <span id="lastUpdate">--:--:--</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Dashboard -->
+        <main class="dashboard">
+            <!-- PIR Motion Sensor Card -->
+            <div class="card motion-card">
+                <div class="card-header">
+                    <div class="card-icon motion-icon">
+                        <i class="fas fa-running"></i>
+                    </div>
+                    <div class="card-title">
+                        <h3>Motion Sensor</h3>
+                        <p class="sensor-type">HC-SR501 PIR</p>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="sensor-status" id="motionStatus">
+                        <div class="status-circle motion-status-circle"></div>
+                        <span class="status-text">No Motion</span>
+                    </div>
+                    <div class="sensor-value">
+                        <span class="value-label">Status:</span>
+                        <span class="value-data" id="motionValue">Inactive</span>
+                    </div>
+                    <div class="sensor-timestamp">
+                        <i class="far fa-clock"></i>
+                        <span id="motionTime">--</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gas Sensor Card -->
+            <div class="card gas-card">
+                <div class="card-header">
+                    <div class="card-icon gas-icon">
+                        <i class="fas fa-wind"></i>
+                    </div>
+                    <div class="card-title">
+                        <h3>Gas Sensor</h3>
+                        <p class="sensor-type">MQ-2 Detector</p>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="sensor-reading">
+                        <div class="reading-circle">
+                            <svg class="progress-ring" width="120" height="120" viewBox="0 0 120 120">
+                                <circle class="progress-ring-circle gas-ring-bg" stroke-width="8" fill="transparent" r="52" cx="60" cy="60"/>
+                                <circle class="progress-ring-value gas-progress" stroke="#ff6b6b" stroke-width="8" fill="transparent" r="52" cx="60" cy="60" id="gasProgress"/>
+                            </svg>
+                            <div class="reading-value">
+                                <span class="value-number" id="gasValue">0</span>
+                                <span class="value-unit">ppm</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="sensor-level">
+                        <span class="level-label">Air Quality:</span>
+                        <span class="level-badge" id="gasLevel">Good</span>
+                    </div>
+                    <div class="sensor-timestamp">
+                        <i class="far fa-clock"></i>
+                        <span id="gasTime">--</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- LDR Light Sensor Card -->
+            <div class="card light-card">
+                <div class="card-header">
+                    <div class="card-icon light-icon">
+                        <i class="fas fa-lightbulb"></i>
+                    </div>
+                    <div class="card-title">
+                        <h3>Light Sensor</h3>
+                        <p class="sensor-type">LDR Module</p>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="sensor-reading">
+                        <div class="reading-circle">
+                            <svg class="progress-ring" width="120" height="120" viewBox="0 0 120 120">
+                                <circle class="progress-ring-circle light-ring-bg" stroke-width="8" fill="transparent" r="52" cx="60" cy="60"/>
+                                <circle class="progress-ring-value light-progress" stroke="#ffd93d" stroke-width="8" fill="transparent" r="52" cx="60" cy="60" id="lightProgress"/>
+                            </svg>
+                            <div class="reading-value">
+                                <span class="value-number" id="lightValue">0</span>
+                                <span class="value-unit">%</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="sensor-level">
+                        <span class="level-label">Brightness:</span>
+                        <span class="level-badge" id="lightLevel">Dark</span>
+                    </div>
+                    <div class="sensor-timestamp">
+                        <i class="far fa-clock"></i>
+                        <span id="lightTime">--</span>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <div class="light-bar">
+                        <div class="light-bar-fill" id="lightBar"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Magnetic Reed Switch Card -->
+            <div class="card door-card">
+                <div class="card-header">
+                    <div class="card-icon door-icon">
+                        <i class="fas fa-door-open"></i>
+                    </div>
+                    <div class="card-title">
+                        <h3>Door Sensor</h3>
+                        <p class="sensor-type">Magnetic Switch</p>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="sensor-status" id="doorStatus">
+                        <div class="status-circle door-status-circle"></div>
+                        <span class="status-text">Closed</span>
+                    </div>
+                    <div class="door-visual">
+                        <div class="door-icon-large" id="doorIcon">
+                            <i class="fas fa-door-closed"></i>
+                        </div>
+                    </div>
+                    <div class="sensor-timestamp">
+                        <i class="far fa-clock"></i>
+                        <span id="doorTime">--</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alarm Control Card -->
+            <div class="card alarm-card">
+                <div class="card-header">
+                    <div class="card-icon alarm-icon">
+                        <i class="fas fa-shield-alt"></i>
+                    </div>
+                    <div class="card-title">
+                        <h3>Alarm System</h3>
+                        <p class="sensor-type">Security Control</p>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="alarm-status-display">
+                        <div class="alarm-indicator" id="alarmIndicator">
+                            <div class="alarm-icon-large">
+                                <i class="fas fa-shield-alt" id="alarmIcon"></i>
+                            </div>
+                            <div class="alarm-status-text" id="alarmStatusText">Disarmed</div>
+                        </div>
+                    </div>
+                    <div class="alarm-controls">
+                        <button class="alarm-btn arm-btn" id="armBtn">
+                            <i class="fas fa-lock"></i>
+                            <span>Arm Alarm</span>
+                        </button>
+                        <button class="alarm-btn disarm-btn" id="disarmBtn">
+                            <i class="fas fa-lock-open"></i>
+                            <span>Disarm Alarm</span>
+                        </button>
+                    </div>
+                    <div class="alarm-timestamp">
+                        <i class="far fa-clock"></i>
+                        <span>Last changed: </span>
+                        <span id="alarmTime">--</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Keypad Password Card -->
+            <div class="card password-card">
+                <div class="card-header">
+                    <div class="card-icon password-icon">
+                        <i class="fas fa-lock"></i>
+                    </div>
+                    <div class="card-title">
+                        <h3>Keypad Password</h3>
+                        <p class="sensor-type">Access Control</p>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <form class="password-form" id="passwordForm">
+                        <div class="form-group">
+                            <label for="passwordInput">Set New Password</label>
+                            <div class="password-input-group">
+                                <input
+                                    type="password"
+                                    id="passwordInput"
+                                    placeholder="Enter 4-8 digit password"
+                                    maxlength="8"
+                                    pattern="[0-9]*"
+                                    inputmode="numeric"
+                                    required
+                                >
+                                <button type="button" class="toggle-visibility" id="togglePassword">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="confirmPasswordInput">Confirm Password</label>
+                            <div class="password-input-group">
+                                <input
+                                    type="password"
+                                    id="confirmPasswordInput"
+                                    placeholder="Re-enter password"
+                                    maxlength="8"
+                                    pattern="[0-9]*"
+                                    inputmode="numeric"
+                                    required
+                                >
+                                <button type="button" class="toggle-visibility" id="toggleConfirmPassword">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <button type="submit" class="save-password-btn">
+                            <i class="fas fa-save"></i>
+                            <span>Save Password</span>
+                        </button>
+                    </form>
+                    <div class="password-status">
+                        <div class="current-password-info">
+                            <span class="info-label">Current Password:</span>
+                            <span class="info-value" id="currentPassword">Not Set</span>
+                        </div>
+                        <div class="password-timestamp">
+                            <i class="far fa-clock"></i>
+                            <span id="passwordTime">--</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Alert Banner -->
+        <div class="alert-banner" id="alertBanner">
+            <div class="alert-content">
+                <i class="fas fa-exclamation-triangle"></i>
+                <span id="alertMessage"></span>
+            </div>
+            <button class="alert-close" id="alertClose">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+
+    <!-- Dashboard Script -->
+    <script src="dashboard.js"></script>
+</body>
+</html>
