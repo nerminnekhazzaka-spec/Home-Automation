@@ -13,6 +13,29 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 const database = firebase.database();
 
+// Initialize Firebase Cloud Messaging
+let messaging = null;
+if (firebase.messaging.isSupported()) {
+    messaging = firebase.messaging();
+
+    // Handle foreground messages
+    messaging.onMessage((payload) => {
+        console.log('Received foreground message:', payload);
+
+        // Show notification even when app is in foreground
+        if (window.NotificationUtils && payload.notification) {
+            window.NotificationUtils.send(
+                payload.notification.title,
+                {
+                    body: payload.notification.body,
+                    icon: payload.notification.icon || '/image/iot-logo.png',
+                    data: payload.data
+                }
+            );
+        }
+    });
+}
+
 // Firebase Database Paths
 const SENSOR_PATHS = {
     motion: 'sensors/motion',      // HC-SR501 PIR sensor
@@ -20,7 +43,8 @@ const SENSOR_PATHS = {
     light: 'sensors/light',        // LDR sensor
     door: 'sensors/door',          // Magnetic reed switch
     password: 'security/password', // Keypad password
-    alarm: 'security/alarm'        // Alarm system
+    alarm: 'security/alarm',       // Alarm system
+    fcmTokens: 'fcm/tokens'        // FCM device tokens
 };
 
 // Global Variables
@@ -92,6 +116,9 @@ function initDashboard() {
     // Setup connection monitoring
     setupConnectionMonitoring();
 
+    // Setup FCM token registration
+    setupFCMToken();
+
     // Setup sensor listeners
     setupMotionSensor();
     setupGasSensor();
@@ -154,16 +181,31 @@ function setupConnectionMonitoring() {
     });
 }
 
+// Track previous connection state to avoid duplicate notifications
+let previousConnectionState = null;
+
 function updateConnectionStatus(connected) {
     if (connected) {
         elements.connectionStatus.classList.add('connected');
         elements.connectionStatus.classList.remove('disconnected');
         elements.connectionText.textContent = 'Connected';
+
+        // Send notification if connection was previously lost
+        if (previousConnectionState === false && window.NotificationUtils) {
+            window.NotificationUtils.templates.connection.restored();
+        }
     } else {
         elements.connectionStatus.classList.remove('connected');
         elements.connectionStatus.classList.add('disconnected');
         elements.connectionText.textContent = 'Disconnected';
+
+        // Send notification on connection loss
+        if (previousConnectionState === true && window.NotificationUtils) {
+            window.NotificationUtils.templates.connection.lost();
+        }
     }
+
+    previousConnectionState = connected;
 }
 
 // Motion Sensor (HC-SR501 PIR)
@@ -188,6 +230,11 @@ function updateMotionSensor(data) {
 
         // Show alert
         showAlert('Motion detected in the monitored area!');
+
+        // Send notification
+        if (window.NotificationUtils) {
+            window.NotificationUtils.templates.motion.detected();
+        }
     } else {
         statusCircle.classList.remove('active');
         statusText.textContent = 'No Motion';
@@ -232,9 +279,19 @@ function updateGasSensor(data) {
         level = 'Danger';
         levelClass = 'danger';
         showAlert(`Warning! High gas levels detected: ${gasValue} ppm`);
+
+        // Send critical gas notification
+        if (window.NotificationUtils) {
+            window.NotificationUtils.templates.gas.danger(gasValue);
+        }
     } else if (gasValue >= 200) {
         level = 'Warning';
         levelClass = 'warning';
+
+        // Send warning gas notification
+        if (window.NotificationUtils) {
+            window.NotificationUtils.templates.gas.warning(gasValue);
+        }
     }
 
     elements.gasLevel.textContent = level;
@@ -316,6 +373,21 @@ function updateDoorSensor(data) {
 
         // Show alert
         showAlert('Door opened!');
+
+        // Send notification - check if alarm is armed
+        if (window.NotificationUtils) {
+            // Check alarm status from Firebase
+            database.ref(SENSOR_PATHS.alarm).once('value').then((snapshot) => {
+                const alarmData = snapshot.val();
+                if (alarmData && alarmData.armed) {
+                    // Door opened while armed - security alert!
+                    window.NotificationUtils.templates.door.openedWhileArmed();
+                } else {
+                    // Normal door opened notification
+                    window.NotificationUtils.templates.door.opened();
+                }
+            });
+        }
     } else {
         statusCircle.classList.remove('active');
         statusText.textContent = 'Closed';
@@ -508,6 +580,11 @@ function handleArmAlarm() {
     database.ref(SENSOR_PATHS.alarm).set(alarmData)
         .then(() => {
             showAlert('Alarm system armed successfully!');
+
+            // Send notification
+            if (window.NotificationUtils) {
+                window.NotificationUtils.templates.alarm.armed();
+            }
         })
         .catch((error) => {
             console.error('Error arming alarm:', error);
@@ -525,6 +602,11 @@ function handleDisarmAlarm() {
     database.ref(SENSOR_PATHS.alarm).set(alarmData)
         .then(() => {
             showAlert('Alarm system disarmed successfully!');
+
+            // Send notification
+            if (window.NotificationUtils) {
+                window.NotificationUtils.templates.alarm.disarmed();
+            }
         })
         .catch((error) => {
             console.error('Error disarming alarm:', error);
@@ -561,6 +643,67 @@ function updateAlarmDisplay(data) {
     } else {
         elements.alarmTime.textContent = '--';
     }
+}
+
+// FCM Token Management
+async function setupFCMToken() {
+    if (!messaging) {
+        console.log('FCM not supported on this browser');
+        return;
+    }
+
+    try {
+        // Request notification permission first
+        const permission = await Notification.requestPermission();
+
+        if (permission !== 'granted') {
+            console.log('Notification permission not granted');
+            return;
+        }
+
+        // Get FCM token
+        const token = await messaging.getToken({
+            vapidKey: 'BC3OxmQW6tYnukkHxQsEw-6IAMzuYT0mBQjZhdb5XTTXP5PnxKaj9jvjv8qd36zEHiXCEqlST7VTLH1t7TqUHI4'
+        });
+
+        if (token) {
+            console.log('FCM Token:', token);
+
+            // Save token to Firebase Database with device info
+            const deviceId = generateDeviceId();
+            await database.ref(`${SENSOR_PATHS.fcmTokens}/${deviceId}`).set({
+                token: token,
+                timestamp: Date.now(),
+                userAgent: navigator.userAgent,
+                lastActive: Date.now()
+            });
+
+            console.log('FCM token saved to database');
+
+            // Update last active timestamp periodically
+            setInterval(() => {
+                database.ref(`${SENSOR_PATHS.fcmTokens}/${deviceId}/lastActive`).set(Date.now());
+            }, 60000); // Update every minute
+
+        } else {
+            console.log('No FCM token available');
+        }
+
+    } catch (error) {
+        console.error('Error getting FCM token:', error);
+    }
+}
+
+// Generate a unique device ID
+function generateDeviceId() {
+    let deviceId = localStorage.getItem('deviceId');
+
+    if (!deviceId) {
+        deviceId = 'device_' + Math.random().toString(36).substr(2, 9) + '_' + Date.now();
+        localStorage.setItem('deviceId', deviceId);
+    }
+
+    return deviceId;
 }
 
 // Initialize dashboard when DOM is loaded

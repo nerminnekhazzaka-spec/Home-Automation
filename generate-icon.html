@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Generate App Icons</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+        }
+        canvas {
+            border: 2px solid #ddd;
+            margin: 20px;
+        }
+        button {
+            background: #6c5ce7;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 10px;
+        }
+        button:hover {
+            background: #5f4fd1;
+        }
+        .icons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Smart Home App Icon Generator</h1>
+        <p>Click the buttons below to download the app icons (192x192 and 512x512)</p>
+
+        <div class="icons">
+            <div>
+                <h3>192x192 Icon</h3>
+                <canvas id="icon192" width="192" height="192"></canvas>
+                <br>
+                <button onclick="downloadIcon('icon192', 'icon-192.png')">Download 192x192</button>
+            </div>
+
+            <div>
+                <h3>512x512 Icon</h3>
+                <canvas id="icon512" width="512" height="512"></canvas>
+                <br>
+                <button onclick="downloadIcon('icon512', 'icon-512.png')">Download 512x512</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Draw icon on canvas
+        function drawIcon(canvasId, size) {
+            const canvas = document.getElementById(canvasId);
+            const ctx = canvas.getContext('2d');
+
+            // Background gradient
+            const gradient = ctx.createLinearGradient(0, 0, size, size);
+            gradient.addColorStop(0, '#6c5ce7');
+            gradient.addColorStop(1, '#4834d4');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, size, size);
+
+            // Draw house icon
+            ctx.fillStyle = 'white';
+
+            // House roof
+            const centerX = size / 2;
+            const roofY = size * 0.3;
+            const roofSize = size * 0.4;
+
+            ctx.beginPath();
+            ctx.moveTo(centerX, roofY);
+            ctx.lineTo(centerX - roofSize, roofY + roofSize * 0.6);
+            ctx.lineTo(centerX + roofSize, roofY + roofSize * 0.6);
+            ctx.closePath();
+            ctx.fill();
+
+            // House body
+            const bodyY = roofY + roofSize * 0.5;
+            const bodyWidth = roofSize * 1.3;
+            const bodyHeight = size * 0.35;
+
+            ctx.fillRect(
+                centerX - bodyWidth / 2,
+                bodyY,
+                bodyWidth,
+                bodyHeight
+            );
+
+            // Door
+            const doorWidth = bodyWidth * 0.3;
+            const doorHeight = bodyHeight * 0.6;
+            ctx.fillStyle = '#6c5ce7';
+            ctx.fillRect(
+                centerX - doorWidth / 2,
+                bodyY + bodyHeight - doorHeight,
+                doorWidth,
+                doorHeight
+            );
+
+            // Window
+            const windowSize = bodyWidth * 0.2;
+            ctx.fillStyle = '#ffd93d';
+            ctx.fillRect(
+                centerX + bodyWidth * 0.15,
+                bodyY + bodyHeight * 0.25,
+                windowSize,
+                windowSize
+            );
+
+            // Add a dot for smart home indicator
+            ctx.fillStyle = '#ff6b6b';
+            ctx.beginPath();
+            ctx.arc(centerX + bodyWidth * 0.35, bodyY - 10, size * 0.04, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Download icon
+        function downloadIcon(canvasId, filename) {
+            const canvas = document.getElementById(canvasId);
+            const link = document.createElement('a');
+            link.download = filename;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+
+        // Generate icons on load
+        window.onload = function() {
+            drawIcon('icon192', 192);
+            drawIcon('icon512', 512);
+        };
+    </script>
+</body>
+</html>

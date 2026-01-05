@@ -4,6 +4,21 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Smart Home Dashboard</title>
+
+    <!-- PWA Meta Tags -->
+    <meta name="description" content="Monitor and control your smart home sensors and security system">
+    <meta name="theme-color" content="#6c5ce7">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Smart Home">
+
+    <!-- Icons -->
+    <link rel="icon" type="image/png" sizes="192x192" href="/image/iot-logo.png">
+    <link rel="apple-touch-icon" href="/image/iot-logo.png">
+
+    <!-- Manifest -->
+    <link rel="manifest" href="/manifest.json">
+
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
@@ -283,8 +298,71 @@
     <!-- Firebase SDKs -->
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-messaging-compat.js"></script>
+
+    <!-- Notification Utilities -->
+    <script src="notifications.js"></script>
 
     <!-- Dashboard Script -->
     <script src="dashboard.js"></script>
+
+    <!-- PWA Service Worker Registration -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then((registration) => {
+                        console.log('Service Worker registered successfully:', registration.scope);
+
+                        // Request notification permission after service worker is registered
+                        requestNotificationPermission();
+                    })
+                    .catch((error) => {
+                        console.log('Service Worker registration failed:', error);
+                    });
+            });
+        }
+
+        // Request notification permission
+        function requestNotificationPermission() {
+            if ('Notification' in window && 'serviceWorker' in navigator) {
+                // Check if permission is already granted
+                if (Notification.permission === 'granted') {
+                    console.log('Notification permission already granted');
+                    return;
+                }
+
+                // Check if permission was denied
+                if (Notification.permission === 'denied') {
+                    console.log('Notification permission denied');
+                    return;
+                }
+
+                // Request permission (only works if not already answered)
+                Notification.requestPermission().then((permission) => {
+                    if (permission === 'granted') {
+                        console.log('Notification permission granted');
+                    } else {
+                        console.log('Notification permission denied');
+                    }
+                });
+            }
+        }
+
+        // Detect if app is installed
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            // You can show a custom install button here if desired
+            console.log('App can be installed');
+        });
+
+        // Detect if app was installed
+        window.addEventListener('appinstalled', () => {
+            console.log('App installed successfully');
+            deferredPrompt = null;
+        });
+    </script>
 </body>
 </html>
